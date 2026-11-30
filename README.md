@@ -3,7 +3,7 @@
 A TickTick-style task manager for Android (and Linux, in progress). Flutter + Firebase, offline-first.
 The design and roadmap are in [docs/PLAN.md](docs/PLAN.md).
 
-**Install without building:** prebuilt Android APK and Linux archive are in
+**Install without building:** prebuilt Android APK, Debian/Ubuntu `.deb` and Linux archive are in
 [releases/](releases/README.md).
 
 ## What works (Android, phase 1)
