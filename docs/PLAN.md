@@ -22,7 +22,7 @@ A TickTick-style personal task manager for **Android** and **Linux desktop**, ba
 **Still open (in suggested order):**
 1. ~~Battery-optimisation prompt on Android~~ (done).
 2. ~~Subtasks~~ (done: checklist inside a task).
-3. Month calendar view (phase 4).
+3. ~~Month calendar view~~ (done: drawer → Calendar).
 4. Two-way phone-calendar sync (§4.8 phase 2).
 5. Google sign-in (needs the release key SHA-1 in Firebase) and account deletion (Cloud Function).
 6. Play Store / AppImage / .deb packaging, crash reporting.

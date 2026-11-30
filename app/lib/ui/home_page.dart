@@ -17,6 +17,7 @@ import 'common.dart';
 import 'countdown_page.dart';
 import 'lists_dialogs.dart';
 import 'matrix_page.dart';
+import 'month_view.dart';
 import 'notes_page.dart';
 import 'quick_add.dart';
 import 'settings_page.dart';
@@ -24,7 +25,7 @@ import 'task_editor.dart';
 import 'task_tile.dart';
 import 'timeline_page.dart';
 
-enum FilterKind { today, next7, inbox, all, completed, list, tag }
+enum FilterKind { today, next7, calendar, inbox, all, completed, list, tag }
 
 class TaskFilter {
   final FilterKind kind;
@@ -174,6 +175,7 @@ class _HomePageState extends State<HomePage> {
       FilterKind.inbox => 'Inbox',
       FilterKind.all => 'All tasks',
       FilterKind.completed => 'Completed',
+      FilterKind.calendar => 'Calendar',
       FilterKind.list => repo.lists[_filter.arg]?.name ?? 'List',
       FilterKind.tag => '#${_filter.arg}',
     };
@@ -212,6 +214,7 @@ class _HomePageState extends State<HomePage> {
             n: count((t) => t.dueAt != null && t.dueAt!.isBefore(endToday))),
         item(const TaskFilter(FilterKind.next7), Icons.date_range, 'Next 7 Days',
             n: count((t) => t.dueAt != null && t.dueAt!.isBefore(end7))),
+        item(const TaskFilter(FilterKind.calendar), Icons.calendar_month, 'Calendar'),
         item(const TaskFilter(FilterKind.inbox), Icons.inbox, 'Inbox', n: count((t) => t.listId == null)),
         item(const TaskFilter(FilterKind.all), Icons.all_inbox, 'All', n: count((_) => true)),
         const Divider(),
@@ -284,6 +287,7 @@ class TasksView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (filter.kind == FilterKind.calendar) return const MonthView();
     final repo = AppScope.repoOf(context);
     final now = DateTime.now();
     final today = dayOf(now);
@@ -324,6 +328,8 @@ class TasksView extends StatelessWidget {
           final b = bucket(t);
           add(b == 'Overdue' ? b : relativeDay(t.dueAt!), t);
         }
+      case FilterKind.calendar:
+        break; // handled above
       case FilterKind.completed:
         final done = all.where((t) => !t.isOpen).toList()
           ..sort((a, b) => (b.completedAt ?? DateTime(0)).compareTo(a.completedAt ?? DateTime(0)));

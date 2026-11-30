@@ -30,7 +30,8 @@ The design and roadmap are in [docs/PLAN.md](docs/PLAN.md).
   - **running out of time**: remaining effort no longer fits before the due time
   - Done / Snooze buttons, which work even when the app is closed
   - exact alarms, re-scheduled after a reboot
-- **Views:** Today, Next 7 days, Inbox, All, per list, per tag, Completed, search,
+- **Views:** Today, Next 7 days, **Calendar** (month grid; repeating tasks and phone-calendar events
+  included; double-tap a day to add), Inbox, All, per list, per tag, Completed, search,
   **Eisenhower matrix** (drag between quadrants), **Timeline** (Gantt; long-press a bar and drag
   to reschedule), **Countdown**, **Notes** (Markdown with tappable checklists).
 
