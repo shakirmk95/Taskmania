@@ -3,6 +3,31 @@
 A TickTick-style personal task manager for **Android** and **Linux desktop**, backed by
 **Firebase** with open registration and per-user data isolation.
 
+## Status (2026-11-30)
+
+**Scope changes agreed with the owner:**
+- **Removed:** Google Calendar and Microsoft Outlook/365 cloud sync (§4.8). Only the phone's own
+  calendar (Android `CalendarContract`, which includes Samsung Calendar) is in scope.
+- **Removed:** voice input on Linux (Vosk, §4.5). Voice input on Android already works and stays.
+
+**Built and pushed (branch `feature/android-app`):**
+- Phases 0–4, notes, and Android voice: the Android app with widgets, the Linux desktop app with
+  tray, sticky notes and reminders (REST Firebase backend), Timeline, Eisenhower, Countdown,
+  Markdown notes.
+- Phone-calendar sync phase 1: tasks exported to a phone calendar; events shown read-only in
+  Today and Timeline.
+- App icon from `design/icon.svg`.
+- Prebuilt apps in [`releases/`](../releases/README.md): signed Android APK and Linux tarball.
+
+**Still open (in suggested order):**
+1. Battery-optimisation prompt on Android (§7; matters on Samsung).
+2. Subtasks (phase 1).
+3. Month calendar view (phase 4).
+4. Two-way phone-calendar sync (§4.8 phase 2).
+5. Google sign-in (needs the release key SHA-1 in Firebase) and account deletion (Cloud Function).
+6. Play Store / AppImage / .deb packaging, crash reporting.
+7. Real-account testing of Linux sign-in and sync; tray icon on a real desktop.
+
 ---
 
 ## 1. Technology choices
@@ -158,8 +183,7 @@ Optional later: an LLM fallback for free-form sentences.
 
 ### 4.5 Voice input
 - **Android:** `speech_to_text` (system recognizer).
-- **Linux:** the plugin doesn't support Linux, so use **Vosk** (offline, small model, run as a
-  sub-process). `whisper.cpp` is an option for better accuracy.
+- **Linux:** out of scope (removed 2026-11-30). The mic button is hidden on Linux.
 - The transcript goes through `SmartParser`, so the voice command "remind me to call mom
   tomorrow at 6" becomes a task with a reminder.
 
@@ -185,16 +209,14 @@ Optional later: an LLM fallback for free-form sentences.
   or attached to a task (`descriptionMd`).
 
 ### 4.8 Calendar sync
-| Provider | Method |
-|---|---|
-| Google Calendar | Google Calendar API through OAuth (`google_sign_in` on Android, a loopback OAuth flow on Linux) |
-| Microsoft Outlook/365 | Microsoft Graph `/me/events` through OAuth (MSAL on Android, loopback on Linux) |
-| **Samsung Calendar** | No public cloud API. On Android, use the system **CalendarContract** provider through `device_calendar`. That covers Samsung's calendar and any account synced to the phone (which is also a zero-OAuth route to Google/Exchange). |
+Only the **phone's own calendar**: the Android **CalendarContract** provider, through the local
+plugin `app/packages/taskmania_calendar`. That covers Samsung Calendar and any account synced to
+the phone (including Google and Exchange accounts added on the phone). Direct Google Calendar
+and Microsoft Graph sync over OAuth was removed from scope on 2026-11-30.
 
-- **Phase 1:** one-way (tasks with a time → a dedicated "Taskmania" calendar), plus read-only import
-  of events into the Calendar/Timeline views.
-- **Phase 2:** two-way, using sync tokens / delta queries, with the external ID stored in
-  `task.external`.
+- **Phase 1 (done):** one-way (tasks with a time → a phone-only "Taskmania" calendar or one the
+  user picks), plus read-only import of events into Today and the Timeline.
+- **Phase 2:** two-way: edits to exported events flow back into the task.
 
 ### 4.9 Background service
 - **Android:** alarms + WorkManager (15-minute sync and deadline checks) cover everything
@@ -242,8 +264,8 @@ docs/PLAN.md
 | **2. Reminders** | Notification scheduling, nag mode, notification actions, DeadlineWatcher incl. insufficient-time | Reliable alerts |
 | **3. Always-on** | Android Glance widgets (Quick Add, Today, Agenda) + Linux daemon (systemd, tray, sticky widgets) | Capture without opening the app |
 | **4. Views** | Today/Next 7, Calendar, Timeline, Eisenhower, Countdown, focus timer → consumed time | Planning views |
-| **5. Notes & voice** | Markdown notes editor, Android STT, Linux Vosk | Rich notes and voice input |
-| **6. Calendar sync** | Device calendar (Samsung), Google, Microsoft — one-way, then two-way | Calendars in sync |
+| **5. Notes & voice** | Markdown notes editor, Android STT | Rich notes and voice input |
+| **6. Calendar sync** | Device calendar (Samsung and any phone account) — one-way, then two-way | Calendars in sync |
 | **7. Ship** | APK / Play Store internal track; AppImage + .deb (+ Flatpak); crash reporting | Installable |
 
 ---
@@ -257,7 +279,5 @@ docs/PLAN.md
   Play Store justification.
 - OEM battery killers (Samsung, Xiaomi) → onboarding screen that walks the user through
   disabling battery optimisation.
-- Calendar OAuth apps need Google and Microsoft app verification before strangers can use them;
-  until then, use test-user lists.
 - Firestore cost: per-user data is small and the free tier covers dozens of active users; this
   is controlled with incremental sync (`updatedAt` queries) rather than full reloads.

@@ -3,6 +3,9 @@
 A TickTick-style task manager for Android (and Linux, in progress). Flutter + Firebase, offline-first.
 The design and roadmap are in [docs/PLAN.md](docs/PLAN.md).
 
+**Install without building:** prebuilt Android APK and Linux archive are in
+[releases/](releases/README.md).
+
 ## What works (Android, phase 1)
 
 - **Accounts:** register / sign in with email and password. Email verification and password
@@ -72,7 +75,8 @@ The same Flutter code base, with Linux-specific parts in `app/lib/desktop/`:
 - **Command line:** `taskmania` (open or focus), `--quick-add`, `--sticky=today|agenda|quickadd`,
   `--hidden`, `--quit`. A second launch hands the command to the running copy over a unix
   socket.
-- **Not on Linux:** voice input (`speech_to_text` has no Linux backend) and phone-calendar sync.
+- **Not on Linux:** voice input (out of scope; `speech_to_text` has no Linux backend) and
+  phone-calendar sync.
 
 Build and install on a Linux machine (Ubuntu/Debian):
 
@@ -89,8 +93,8 @@ remembering their position work.
 For testing without an account, debug builds accept `TASKMANIA_DEBUG_UID=<any id>`. It gives an
 offline, signed-in local user and is ignored in release builds.
 
-Not built yet: Google/Microsoft calendar sync through their cloud APIs (this needs OAuth apps
-registered with them), and voice input on Linux. See the phases in the plan.
+Google/Microsoft cloud calendar sync and Linux voice input are out of scope. What is still open
+is listed under "Status" in the plan.
 
 ### Testing on the emulator without a login
 
@@ -128,6 +132,21 @@ Smart App Control blocks Flutter's test runner on this PC, so run the unit tests
 ```bash
 cd ~/work/app && flutter test   # after copying the project into WSL (rsync, excluding build/ and .dart_tool/)
 ```
+
+## Release builds
+
+`scripts\build_releases.ps1` builds the signed APK and the Linux archive into `releases/`.
+Release signing reads `app/android/key.properties` (git-ignored):
+
+```
+storePassword=…
+keyPassword=…
+keyAlias=taskmania
+storeFile=C:/Workspace/keys/taskmania-release.jks
+```
+
+Without that file, release builds are signed with the debug key. Keep the keystore and its
+password backed up: Android only installs updates signed with the same key.
 
 ## App icon
 
