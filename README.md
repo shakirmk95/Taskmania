@@ -52,8 +52,45 @@ The design and roadmap are in [docs/PLAN.md](docs/PLAN.md).
     Timeline, read-only. Tap one to open it in your calendar app.
   - Code: the local plugin in `app/packages/taskmania_calendar` (Java, `CalendarContract`).
 
+## Linux desktop app
+
+The same Flutter code base, with Linux-specific parts in `app/lib/desktop/`:
+
+- **Sign-in and sync** use Firebase's REST APIs, because FlutterFire has no Linux support
+  (`lib/backend/rest_backend.dart`). The refresh token is stored with mode 0600 in
+  `~/.local/share/com.codecompany.taskmania/`. Changes from other devices are picked up about
+  every 20 seconds, and immediately after a local change.
+- **Always running:** closing the window hides Taskmania to the tray; quit it from the tray menu.
+  It registers itself in `~/.config/autostart` so that it starts hidden at login. You can turn
+  both off in Settings → Desktop.
+- **Reminders:** Linux has no scheduled notifications, so the background process fires them
+  itself. Notifications have **Done** and **Snooze** buttons.
+- **Sticky notes**, the desktop version of the widgets: **Quick add**, **Today** and **Upcoming**
+  (with the date and time on each line). Open them from the tray menu or Settings → Desktop, or
+  with `taskmania --sticky=today`. Drag the header to move a note, and use the pin to keep it on
+  top. Open notes come back at the next start.
+- **Command line:** `taskmania` (open or focus), `--quick-add`, `--sticky=today|agenda|quickadd`,
+  `--hidden`, `--quit`. A second launch hands the command to the running copy over a unix
+  socket.
+- **Not on Linux:** voice input (`speech_to_text` has no Linux backend) and phone-calendar sync.
+
+Build and install on a Linux machine (Ubuntu/Debian):
+
+```bash
+sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev \
+                 libsqlite3-dev libayatana-appindicator3-dev
+cd app && flutter build linux --release && linux/packaging/install.sh
+```
+
+GNOME needs the *AppIndicator and KStatusNotifierItem Support* extension to show the tray icon.
+Sticky notes run under X11 (XWayland on Wayland desktops), so that keeping them on top and
+remembering their position work.
+
+For testing without an account, debug builds accept `TASKMANIA_DEBUG_UID=<any id>`. It gives an
+offline, signed-in local user and is ignored in release builds.
+
 Not built yet: Google/Microsoft calendar sync through their cloud APIs (this needs OAuth apps
-registered with them), and the Linux app. See the phases in the plan.
+registered with them), and voice input on Linux. See the phases in the plan.
 
 ### Testing on the emulator without a login
 

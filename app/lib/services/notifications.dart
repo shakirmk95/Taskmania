@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -55,11 +56,40 @@ class NotificationService {
   AppSettings? settings;
   Timer? _debounce;
 
+  /// Desktop has no OS-level scheduled notifications: the daemon keeps the plan in memory
+  /// and fires due entries from a timer (see [_fireDue]).
+  static bool get _desktop => !Platform.isAndroid;
+  final Map<int, PlannedNotification> _desktopPlan = {};
+  final Map<int, PlannedNotification> _desktopSnoozed = {};
+  Timer? _desktopTick;
+
   AndroidFlutterLocalNotificationsPlugin? get _android =>
       plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
+  /// Linux notifications go over the D-Bus session bus; without one (minimal sessions, WSL)
+  /// the plugin would throw from a stream listener, so skip it and keep the app working.
+  bool _noBus = false;
+
+  static bool _hasSessionBus() {
+    final env = Platform.environment;
+    final addr = env['DBUS_SESSION_BUS_ADDRESS'];
+    if (addr != null && addr.isNotEmpty) {
+      final m = RegExp(r'path=([^,;]+)').firstMatch(addr);
+      return m == null || File(m.group(1)!).existsSync(); // abstract sockets: assume present
+    }
+    final run = env['XDG_RUNTIME_DIR'];
+    return run != null && File('$run/bus').existsSync();
+  }
+
   Future<void> init({bool background = false}) async {
     if (_ready) return;
+    if (Platform.isLinux && !_hasSessionBus()) {
+      debugPrint('No D-Bus session bus: desktop notifications are disabled');
+      _noBus = true;
+      _ready = true;
+      _desktopTick ??= Timer.periodic(const Duration(seconds: 15), (_) => _fireDue());
+      return;
+    }
     tzdata.initializeTimeZones();
     try {
       final info = await FlutterTimezone.getLocalTimezone();
@@ -76,11 +106,53 @@ class NotificationService {
       onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
     );
     _ready = true;
+    if (_desktop) {
+      _desktopTick ??= Timer.periodic(const Duration(seconds: 15), (_) => _fireDue());
+      return;
+    }
     if (!background) {
       final launch = await plugin.getNotificationAppLaunchDetails();
       final p = launch?.notificationResponse?.payload;
       if (launch?.didNotificationLaunchApp == true && p != null) openTask.value = p;
     }
+  }
+
+  /// Desktop: show everything that has come due. After a suspend, reminders missed by less than
+  /// 12 h are still shown, but only the latest one per task (no burst of nags).
+  Future<void> _fireDue() async {
+    final now = DateTime.now();
+    final due = <String, PlannedNotification>{};
+    for (final m in [_desktopPlan, _desktopSnoozed]) {
+      for (final p in m.values.where((p) => !p.at.isAfter(now)).toList()) {
+        m.remove(p.id);
+        if (now.difference(p.at) > const Duration(hours: 12)) continue;
+        final prev = due[p.taskId];
+        if (prev == null || p.at.isAfter(prev.at)) due[p.taskId] = p;
+      }
+    }
+    for (final p in due.values) {
+      if (_noBus) {
+        debugPrint('reminder due (no notification service): ${p.title}');
+        continue;
+      }
+      try {
+        await plugin.show(
+          id: p.id,
+          title: p.title,
+          body: p.body,
+          notificationDetails: _details(alert: p.alert),
+          payload: p.taskId,
+        );
+      } catch (e) {
+        debugPrint('desktop notification failed: $e');
+      }
+    }
+  }
+
+  /// Desktop: the next planned notification time (for diagnostics/tests).
+  DateTime? get nextDesktopFire {
+    final all = [..._desktopPlan.values, ..._desktopSnoozed.values]..sort((a, b) => a.at.compareTo(b.at));
+    return all.isEmpty ? null : all.first.at;
   }
 
   Future<void> requestPermissions() async {
@@ -167,6 +239,11 @@ class NotificationService {
   }
 
   Future<void> cancelForTask(String taskId) async {
+    if (_desktop) {
+      _desktopPlan.removeWhere((_, p) => p.taskId == taskId);
+      _desktopSnoozed.removeWhere((_, p) => p.taskId == taskId);
+      return;
+    }
     final pending = await plugin.pendingNotificationRequests();
     for (final p in pending.where((p) => p.payload == taskId)) {
       await plugin.cancel(id: p.id);
@@ -200,6 +277,12 @@ class NotificationService {
     planned.sort((a, b) => a.at.compareTo(b.at));
     final keep = planned.take(400).toList(); // Android caps alarms at 500 per app
 
+    if (_desktop) {
+      _desktopPlan
+        ..clear()
+        ..addAll({for (final p in keep) p.id: p});
+      return;
+    }
     final pending = await plugin.pendingNotificationRequests();
     final wanted = {for (final p in keep) p.id};
     for (final p in pending) {
@@ -280,6 +363,7 @@ class NotificationService {
     if (prefs.getBool(key) == true) return;
     await prefs.setBool(key, true);
     final left = t.dueAt!.difference(now).inMinutes;
+    if (_noBus) return;
     await plugin.show(
       id: _hash('${t.id}|riskNow'),
       title: risk == Risk.cannotFinish
@@ -292,6 +376,10 @@ class NotificationService {
   }
 
   Future<void> _schedule(PlannedNotification p) async {
+    if (_desktop) {
+      _desktopSnoozed[p.id] = p; // only snoozes come through here on desktop
+      return;
+    }
     final exact = await canScheduleExact();
     try {
       await plugin.zonedSchedule(
@@ -323,7 +411,14 @@ class NotificationService {
             AndroidNotificationAction(_actSnooze, 'Snooze 10 min'),
           ],
         ),
-        linux: const LinuxNotificationDetails(),
+        linux: LinuxNotificationDetails(
+          urgency: alert ? LinuxNotificationUrgency.critical : LinuxNotificationUrgency.normal,
+          defaultActionName: 'Open',
+          actions: const [
+            LinuxNotificationAction(key: _actDone, label: 'Done'),
+            LinuxNotificationAction(key: _actSnooze, label: 'Snooze 10 min'),
+          ],
+        ),
       );
 
   static String _whenText(TaskItem t) {

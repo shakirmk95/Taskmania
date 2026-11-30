@@ -1,16 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
+import 'backend/backend.dart';
 import 'data/local_store.dart';
 import 'data/repository.dart';
 import 'data/sync_engine.dart';
-import 'firebase_options.dart';
 import 'services/calendar_sync.dart';
 import 'services/notifications.dart';
 import 'services/settings.dart';
@@ -81,6 +79,7 @@ class BackgroundJobs {
   }
 
   static Future<void> initWorkmanager() async {
+    if (!Platform.isAndroid) return;
     try {
       await Workmanager().initialize(workmanagerDispatcher);
     } catch (e) {
@@ -89,6 +88,7 @@ class BackgroundJobs {
   }
 
   static Future<void> registerPeriodic() async {
+    if (!Platform.isAndroid) return;
     try {
       await Workmanager().registerPeriodicTask(
         _periodicName,
@@ -103,6 +103,7 @@ class BackgroundJobs {
   }
 
   static Future<void> cancelAll() async {
+    if (!Platform.isAndroid) return;
     try {
       await Workmanager().cancelAll();
     } catch (_) {}
@@ -110,6 +111,7 @@ class BackgroundJobs {
 
   /// Push changes made outside the main app (widgets, quick-add window) as soon as possible.
   static Future<void> requestSyncSoon() async {
+    if (!Platform.isAndroid) return;
     try {
       await Workmanager().registerOneOffTask(
         _oneOffName,
@@ -125,17 +127,12 @@ class BackgroundJobs {
   /// Full background cycle: Firestore sync, reminders, widgets.
   static Future<void> syncEverything() async {
     WidgetsFlutterBinding.ensureInitialized();
-    if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp(options: FirebaseConfig.android);
-    }
-    final user = FirebaseAuth.instance.currentUser ??
-        await FirebaseAuth.instance
-            .authStateChanges()
-            .first
-            .timeout(const Duration(seconds: 10), onTimeout: () => null);
+    await Backend.init();
+    final user = Backend.auth.currentUser ??
+        await Backend.auth.userChanges().first.timeout(const Duration(seconds: 10), onTimeout: () => null);
     await withLocalRepo((repo) async {
       if (user != null && user.uid == repo.uid && user.emailVerified) {
-        final sync = SyncEngine(FirebaseFirestore.instance, repo);
+        final sync = SyncEngine(Backend.store, repo);
         try {
           await sync.syncOnce();
         } catch (e) {

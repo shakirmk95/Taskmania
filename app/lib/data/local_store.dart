@@ -1,7 +1,11 @@
 import 'dart:convert';
 
 import 'package:path/path.dart' as p;
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' show sqfliteFfiInit, databaseFactoryFfi;
 
 /// One SQLite database per signed-in user. Records are stored as JSON documents keyed by
 /// (collection, id) together with sync bookkeeping. This is the app's source of truth; Firestore
@@ -10,11 +14,31 @@ class LocalStore {
   final Database db;
   LocalStore._(this.db);
 
+  static bool _ffi = false;
+
+  /// Android: the app databases dir. Desktop: sqlite via FFI in the app data dir
+  /// (~/.local/share/com.codecompany.taskmania), shared by the main window and sticky windows.
+  static Future<String> _dir() async {
+    if (Platform.isAndroid) return getDatabasesPath();
+    if (!_ffi) {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+      _ffi = true;
+    }
+    final d = await getApplicationSupportDirectory();
+    await d.create(recursive: true);
+    return d.path;
+  }
+
   static Future<LocalStore> open(String uid) async {
-    final dir = await getDatabasesPath();
+    final dir = await _dir();
     final db = await openDatabase(
       p.join(dir, 'taskmania_$uid.db'),
       version: 1,
+      // Several processes (desktop main window + sticky windows) may share the file.
+      onConfigure: (db) async {
+        if (!Platform.isAndroid) await db.rawQuery('PRAGMA busy_timeout = 5000');
+      },
       onCreate: (db, _) async {
         await db.execute('''
           CREATE TABLE records(

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -155,7 +157,9 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
               decoration: InputDecoration(
                 hintText: _listening ? 'Listening…' : 'e.g. Pay rent every month on 1st 9am !high #bills',
                 border: const OutlineInputBorder(),
-                suffixIcon: IconButton(
+                suffixIcon: !voiceSupported
+                    ? null
+                    : IconButton(
                   icon: Icon(_listening ? Icons.mic : Icons.mic_none, color: _listening ? cs.error : null),
                   tooltip: 'Voice input',
                   onPressed: _voice,
@@ -200,3 +204,6 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
     );
   }
 }
+
+/// speech_to_text has no Linux backend; desktop voice input is not available yet.
+bool get voiceSupported => Platform.isAndroid;

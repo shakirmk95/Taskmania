@@ -1,7 +1,6 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'backend/backend.dart';
 import 'background.dart';
 import 'data/local_store.dart';
 import 'services/widget_sync.dart';
@@ -13,16 +12,16 @@ import 'services/settings.dart';
 
 /// Everything that lives for one signed-in user.
 class Session {
-  final User user;
+  final AppUser user;
   final LocalStore store;
   final Repository repo;
   final SyncEngine sync;
   Session._(this.user, this.store, this.repo, this.sync);
 
-  static Future<Session> open(User user, AppSettings settings) async {
+  static Future<Session> open(AppUser user, AppSettings settings) async {
     final store = await LocalStore.open(user.uid);
     final repo = Repository(store, user.uid);
-    final sync = SyncEngine(FirebaseFirestore.instance, repo);
+    final sync = SyncEngine(Backend.store, repo);
     final notif = NotificationService.instance;
     repo.onLocalChange = sync.schedulePush;
     repo.onTasksChanged = () {

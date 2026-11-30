@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import '../data/sync_engine.dart';
 import '../domain/models.dart';
 import '../services/calendar_sync.dart';
 import '../services/notifications.dart';
+import '../services/widget_sync.dart';
 import 'calendar_widgets.dart';
 import 'common.dart';
 import 'countdown_page.dart';
@@ -52,9 +54,10 @@ class _HomePageState extends State<HomePage> {
     NotificationService.instance.openTask.addListener(_openFromNotification);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _openFromNotification();
-      HomeWidget.initiallyLaunchedFromHomeWidget().then(_onWidgetUri);
+      if (Platform.isAndroid) HomeWidget.initiallyLaunchedFromHomeWidget().then(_onWidgetUri);
     });
-    _widgetClicks = HomeWidget.widgetClicked.listen(_onWidgetUri);
+    // Android home-screen widgets, or the desktop tray/sticky windows (same taskmania:// links).
+    _widgetClicks = Platform.isAndroid ? HomeWidget.widgetClicked.listen(_onWidgetUri) : WidgetSync.desktopLinks.stream.listen(_onWidgetUri);
     // Widgets, the quick-add window, notification buttons and the background worker write to
     // the same database from other isolates: merge their changes when we come back.
     _lifecycle = AppLifecycleListener(onResume: () => AppScope.repoOf(context).reloadFromStore());

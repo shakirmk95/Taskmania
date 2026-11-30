@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../backend/backend.dart';
 import 'common.dart';
 
 String authMessage(Object e) {
-  if (e is FirebaseAuthException) {
+  if (e is AuthError) {
     return switch (e.code) {
       'invalid-email' => 'That email address looks wrong.',
       'user-disabled' => 'This account has been disabled.',
@@ -44,15 +44,12 @@ class _SignInPageState extends State<SignInPage> {
       _busy = true;
       _error = null;
     });
-    final auth = FirebaseAuth.instance;
+    final auth = Backend.auth;
     try {
       if (_register) {
-        final cred = await auth.createUserWithEmailAndPassword(
-            email: _email.text.trim(), password: _pass.text);
-        if (_name.text.trim().isNotEmpty) await cred.user?.updateDisplayName(_name.text.trim());
-        await cred.user?.sendEmailVerification();
+        await auth.register(_email.text.trim(), _pass.text, displayName: _name.text.trim());
       } else {
-        await auth.signInWithEmailAndPassword(email: _email.text.trim(), password: _pass.text);
+        await auth.signIn(_email.text.trim(), _pass.text);
       }
     } catch (e) {
       setState(() => _error = authMessage(e));
@@ -68,7 +65,7 @@ class _SignInPageState extends State<SignInPage> {
       return;
     }
     try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      await Backend.auth.sendPasswordReset(email);
       if (mounted) toast(context, 'Password reset email sent to $email');
     } catch (e) {
       setState(() => _error = authMessage(e));
@@ -165,7 +162,7 @@ class _SignInPageState extends State<SignInPage> {
 }
 
 class VerifyEmailPage extends StatefulWidget {
-  final User user;
+  final AppUser user;
   const VerifyEmailPage({super.key, required this.user});
   @override
   State<VerifyEmailPage> createState() => _VerifyEmailPageState();
@@ -184,11 +181,9 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
 
   Future<void> _check({bool silent = false}) async {
     try {
-      await FirebaseAuth.instance.currentUser?.reload();
-      final u = FirebaseAuth.instance.currentUser;
+      final u = await Backend.auth.reload(); // also refreshes the token for Firestore rules
       if (u != null && u.emailVerified) {
         _poll?.cancel();
-        await u.getIdToken(true); // refresh token so Firestore rules see email_verified
         AuthRefresh.instance.bump();
       } else if (!silent && mounted) {
         toast(context, 'Not verified yet. Check your inbox (and spam folder).');
@@ -222,13 +217,13 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
                 onPressed: _sent
                     ? null
                     : () async {
-                        await widget.user.sendEmailVerification();
+                        await Backend.auth.sendEmailVerification();
                         setState(() => _sent = true);
                         if (context.mounted) toast(context, 'Verification email sent again');
                       },
                 child: Text(_sent ? 'Email sent' : 'Resend email'),
               ),
-              TextButton(onPressed: () => FirebaseAuth.instance.signOut(), child: const Text('Use another account')),
+              TextButton(onPressed: () => Backend.auth.signOut(), child: const Text('Use another account')),
             ]),
           ),
         ),

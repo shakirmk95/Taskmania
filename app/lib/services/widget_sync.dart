@@ -26,8 +26,17 @@ class WidgetSync {
     _debounce = Timer(const Duration(seconds: 2), () => publish(repo));
   }
 
+  /// Desktop: called instead of updating Android widgets (refreshes the sticky windows).
+  static VoidCallback? desktopHook;
+
+  /// Desktop: taskmania:// links from the tray menu, sticky windows and second launches.
+  static final desktopLinks = StreamController<Uri?>.broadcast();
+
   static Future<void> publish(Repository repo) async {
-    if (!Platform.isAndroid) return;
+    if (!Platform.isAndroid) {
+      desktopHook?.call();
+      return;
+    }
     try {
       final now = DateTime.now();
       final horizon = DateTime(now.year, now.month, now.day + 31);

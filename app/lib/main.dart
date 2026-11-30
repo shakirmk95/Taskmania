@@ -1,14 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:home_widget/home_widget.dart';
 
 import 'app_scope.dart';
+import 'backend/backend.dart';
 import 'background.dart';
-import 'firebase_options.dart';
+import 'desktop/desktop_main.dart';
 import 'quick_add_app.dart';
 import 'services/notifications.dart';
 import 'services/settings.dart';
@@ -16,9 +16,10 @@ import 'services/widget_sync.dart';
 import 'ui/auth_pages.dart';
 import 'ui/home_page.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: FirebaseConfig.android);
+  if (Platform.isLinux) return desktopMain(args);
+  await Backend.init();
   final settings = await AppSettings.load();
   await NotificationService.instance.init();
   await BackgroundJobs.initWorkmanager();
@@ -41,8 +42,8 @@ class TaskmaniaApp extends StatefulWidget {
 }
 
 class _TaskmaniaAppState extends State<TaskmaniaApp> {
-  StreamSubscription<User?>? _sub;
-  User? _user;
+  StreamSubscription<AppUser?>? _sub;
+  AppUser? _user;
   bool _authKnown = false;
   Session? _session;
   Object? _error;
@@ -53,7 +54,7 @@ class _TaskmaniaAppState extends State<TaskmaniaApp> {
   @override
   void initState() {
     super.initState();
-    _sub = FirebaseAuth.instance.userChanges().listen(_onUser);
+    _sub = Backend.auth.userChanges().listen(_onUser);
     AuthRefresh.instance.addListener(_refresh);
   }
 
@@ -64,12 +65,12 @@ class _TaskmaniaAppState extends State<TaskmaniaApp> {
     super.dispose();
   }
 
-  void _refresh() => _onUser(FirebaseAuth.instance.currentUser);
+  void _refresh() => _onUser(Backend.auth.currentUser);
 
   // Serialise auth events so two quick emissions never open two sessions.
-  Future<void> _onUser(User? u) => _queue = _queue.then((_) => _handleUser(u)).catchError((_) {});
+  Future<void> _onUser(AppUser? u) => _queue = _queue.then((_) => _handleUser(u)).catchError((_) {});
 
-  Future<void> _handleUser(User? u) async {
+  Future<void> _handleUser(AppUser? u) async {
     _authKnown = true;
     final prev = _session;
     if (u == null || !u.emailVerified) {
@@ -129,7 +130,7 @@ class _TaskmaniaAppState extends State<TaskmaniaApp> {
               TextButton(
                 onPressed: () {
                   setState(() => _error = null);
-                  FirebaseAuth.instance.signOut();
+                  Backend.auth.signOut();
                 },
                 child: const Text('Sign out'),
               ),

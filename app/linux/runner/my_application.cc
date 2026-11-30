@@ -11,8 +11,18 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+// True when Dart decides when (and whether) to show the window itself:
+// --hidden (autostart into the tray) and --sticky=... (positioned first).
+static gboolean starts_hidden(MyApplication* self) {
+  for (char** a = self->dart_entrypoint_arguments; a != nullptr && *a != nullptr; a++) {
+    if (g_strcmp0(*a, "--hidden") == 0 || g_str_has_prefix(*a, "--sticky=")) return TRUE;
+  }
+  return FALSE;
+}
+
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
+  if (starts_hidden(self)) return;
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
@@ -33,7 +43,7 @@ static void my_application_activate(GApplication* application) {
   // gtk_header_bar_set_show_close_button(header_bar, TRUE);
   // gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
 
-  gtk_window_set_title(window, "taskmania");
+  gtk_window_set_title(window, "Taskmania");
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=Taskmania
+GenericName=Task manager
+Comment=Tasks, reminders, timeline and sticky notes
+Exec=taskmania %U
+Icon=taskmania
+Terminal=false
+Categories=Office;ProjectManagement;Utility;
+Keywords=todo;tasks;reminders;planner;
+StartupWMClass=com.codecompany.taskmania
+Actions=QuickAdd;Today;
+
+[Desktop Action QuickAdd]
+Name=Add task
+Exec=taskmania --quick-add
+
+[Desktop Action Today]
+Name=Today sticky note
+Exec=taskmania --sticky=today
