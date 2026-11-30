@@ -20,7 +20,7 @@ $wslRepo = (wsl -e wslpath -a ($repo -replace '\\', '/')).Trim()
 wsl -e bash -lc "export PATH=`$HOME/tools/flutter/bin:`$PATH; bash '$wslRepo/scripts/package_linux.sh'"
 if ($LASTEXITCODE -ne 0) { throw 'Linux build failed' }
 
-Get-ChildItem "$repo\releases" -File | Where-Object { $_.Name -like "taskmania-$version-*" } | ForEach-Object {
+Get-ChildItem "$repo\releases" -File | Where-Object { $_.Name -like "taskmania*$version*" } | ForEach-Object {
   $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
   "{0}  {1}  ({2:N1} MB)" -f $h, $_.Name, ($_.Length / 1MB)
 }

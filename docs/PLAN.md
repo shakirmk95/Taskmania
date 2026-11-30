@@ -14,10 +14,12 @@ A TickTick-style personal task manager for **Android** and **Linux desktop**, ba
 - Phases 0–4, notes, and Android voice: the Android app with widgets, the Linux desktop app with
   tray, sticky notes and reminders (REST Firebase backend), Timeline, Eisenhower, Countdown,
   Markdown notes.
-- Phone-calendar sync phase 1: tasks exported to a phone calendar; events shown read-only in
-  Today and Timeline.
+- Phone-calendar sync, two-way: tasks exported to a phone calendar (edits there flow back); events shown in
+  Today, Timeline and the month Calendar.
+- Subtasks, month Calendar view, battery-optimisation prompt, delete account (1.1.0).
 - App icon from `design/icon.svg`.
-- Prebuilt apps in [`releases/`](../releases/README.md): signed Android APK and Linux tarball.
+- Prebuilt apps in [`releases/`](../releases/README.md): signed Android APK, Linux .deb and tarball
+  (version 1.1.0).
 
 **Still open (in suggested order):**
 1. ~~Battery-optimisation prompt on Android~~ (done).
@@ -25,7 +27,7 @@ A TickTick-style personal task manager for **Android** and **Linux desktop**, ba
 3. ~~Month calendar view~~ (done: drawer → Calendar).
 4. ~~Two-way phone-calendar sync~~ (done).
 5. Google sign-in (needs the release key SHA-1 in Firebase). ~~Account deletion~~ (done, client-side: no Cloud Function needed).
-6. Play Store / AppImage / .deb packaging, crash reporting.
+6. ~~.deb package~~ (done). Still open: Play Store listing, AppImage/Flatpak, crash reporting.
 7. Real-account testing of Linux sign-in and sync; tray icon on a real desktop.
 
 ---
