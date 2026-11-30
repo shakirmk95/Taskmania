@@ -8,9 +8,9 @@ The design and roadmap are in [docs/PLAN.md](docs/PLAN.md).
 
 ## What works (Android, phase 1)
 
+- **Accounts:** register / sign in with email and password. Email verification and password
   reset are included. Each user's data is stored separately in Firestore. **Settings → Delete account**
   (after re-entering the password) deletes all of the user's cloud data and then the account.
-  reset are included. Each user's data is stored separately in Firestore.
 - **Offline-first sync:** a local SQLite database is the source of truth and syncs both ways
   with Firestore (`users/{uid}/…`). Conflicts are resolved last-write-wins.
 - **Smart quick-add with voice:** the title is parsed for date/time, priority, category, tags,
