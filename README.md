@@ -41,7 +41,19 @@ The design and roadmap are in [docs/PLAN.md](docs/PLAN.md).
   - Optional **Keep running** mode (Settings) adds a foreground service with a silent persistent
     notification.
 
-Not built yet: calendar sync and the Linux app. See the phases in the plan.
+- **Phone calendar** (Settings → Phone calendar). This uses Android's calendar provider, so it
+  works with Samsung Calendar and any account on the phone, without signing in to Google or
+  Microsoft.
+  - **Add dated tasks to the phone calendar.** Tasks go into a phone-only "Taskmania" calendar by
+    default, or into any calendar you can write to. A task with only a due time becomes an
+    event for its effort (or 30 minutes) ending at the due time. Completed and deleted tasks are
+    removed, including when you tick them on a widget. Signing out removes the events too.
+  - **Show calendar events.** Events from the calendars you pick appear in Today and in the
+    Timeline, read-only. Tap one to open it in your calendar app.
+  - Code: the local plugin in `app/packages/taskmania_calendar` (Java, `CalendarContract`).
+
+Not built yet: Google/Microsoft calendar sync through their cloud APIs (this needs OAuth apps
+registered with them), and the Linux app. See the phases in the plan.
 
 ### Testing on the emulator without a login
 

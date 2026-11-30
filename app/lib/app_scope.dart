@@ -7,6 +7,7 @@ import 'data/local_store.dart';
 import 'services/widget_sync.dart';
 import 'data/repository.dart';
 import 'data/sync_engine.dart';
+import 'services/calendar_sync.dart';
 import 'services/notifications.dart';
 import 'services/settings.dart';
 
@@ -27,6 +28,7 @@ class Session {
     repo.onTasksChanged = () {
       notif.reschedule();
       WidgetSync.schedule(repo);
+      CalendarSync.schedule(repo, settings);
     };
     notif.repo = repo;
     notif.settings = settings;
@@ -37,12 +39,15 @@ class Session {
     notif.reschedule();
     await WidgetSync.publish(repo);
     await BackgroundJobs.registerPeriodic();
+    CalendarSync.schedule(repo, settings);
     return Session._(user, store, repo, sync);
   }
 
-  Future<void> close(AppSettings settings) async {
+  Future<void> close(AppSettings settings, {bool signedOut = false}) async {
     settings.removeListener(NotificationService.instance.reschedule);
     await sync.stop();
+    // Don't leave this user's tasks in the phone calendar after signing out.
+    if (signedOut) await CalendarSync.removeAll(repo);
     NotificationService.instance.repo = null;
     repo.dispose();
     await store.close();

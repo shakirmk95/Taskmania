@@ -802,6 +802,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.6.1+1"
+  taskmania_calendar:
+    dependency: "direct main"
+    description:
+      path: "packages/taskmania_calendar"
+      relative: true
+    source: path
+    version: "0.1.0"
   term_glyph:
     dependency: transitive
     description:

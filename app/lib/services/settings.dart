@@ -24,6 +24,19 @@ class AppSettings extends ChangeNotifier {
   bool get keepRunning => prefs.getBool('keepRunning') ?? false;
   bool get askedPermissions => prefs.getBool('askedPermissions') ?? false;
 
+  /// Mirror dated tasks into a phone calendar.
+  bool get calExport => prefs.getBool('calExport') ?? false;
+  /// Target calendar id; -1 = the phone-only "Taskmania" calendar.
+  int get calExportId => _int('calExportId', -1);
+  /// Phone calendars whose events are shown in Today and Timeline.
+  List<int> get calShowIds =>
+      (prefs.getStringList('calShowIds') ?? const []).map(int.tryParse).whereType<int>().toList();
+
+  Future<void> setCalShowIds(List<int> ids) async {
+    await prefs.setStringList('calShowIds', ids.map((e) => '$e').toList());
+    notifyListeners();
+  }
+
   Future<void> setInt(String key, int v) async {
     await prefs.setInt(key, v);
     notifyListeners();

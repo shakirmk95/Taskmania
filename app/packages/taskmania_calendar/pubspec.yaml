@@ -1,0 +1,19 @@
+name: taskmania_calendar
+description: "Android device calendar (CalendarContract) bridge for Taskmania. Covers Samsung Calendar and every account synced to the phone."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.38.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.codecompany.taskmania.calendar
+        pluginClass: TaskmaniaCalendarPlugin

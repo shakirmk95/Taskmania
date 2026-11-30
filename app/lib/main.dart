@@ -75,7 +75,7 @@ class _TaskmaniaAppState extends State<TaskmaniaApp> {
     if (u == null || !u.emailVerified) {
       if (prev != null) {
         setState(() => _session = null);
-        await prev.close(settings);
+        await prev.close(settings, signedOut: u == null);
       }
       if (u == null) {
         // signed out: clear widgets, background work and the local-user pointer

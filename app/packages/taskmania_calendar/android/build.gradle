@@ -1,0 +1,35 @@
+group 'com.codecompany.taskmania.calendar'
+version '1.0'
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.1.2'
+    }
+}
+
+rootProject.allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+// Pure Java plugin: no Kotlin plugin needed, which keeps it independent of AGP 9's built-in Kotlin.
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'com.codecompany.taskmania.calendar'
+    compileSdk 36
+
+    defaultConfig {
+        minSdkVersion 24
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}

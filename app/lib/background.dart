@@ -11,6 +11,7 @@ import 'data/local_store.dart';
 import 'data/repository.dart';
 import 'data/sync_engine.dart';
 import 'firebase_options.dart';
+import 'services/calendar_sync.dart';
 import 'services/notifications.dart';
 import 'services/settings.dart';
 import 'services/widget_sync.dart';
@@ -50,10 +51,12 @@ Future<void> widgetInteraction(Uri? uri) async {
       final n = NotificationService.instance;
       await n.init(background: true);
       await n.cancelForTask(id);
+      final settings = await AppSettings.load();
       n.repo = repo;
-      n.settings = await AppSettings.load();
+      n.settings = settings;
       await n.rescheduleNow();
       n.repo = null;
+      await CalendarSync.export(repo, settings);
     });
     await BackgroundJobs.requestSyncSoon();
   }
@@ -141,11 +144,13 @@ class BackgroundJobs {
       }
       final n = NotificationService.instance;
       await n.init(background: true);
+      final settings = await AppSettings.load();
       n.repo = repo;
-      n.settings = await AppSettings.load();
+      n.settings = settings;
       await n.rescheduleNow();
       n.repo = null;
       await WidgetSync.publish(repo);
+      await CalendarSync.export(repo, settings);
     });
   }
 }

@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../app_scope.dart';
 import '../domain/models.dart';
 import '../domain/rules.dart';
+import '../services/calendar_sync.dart';
+import 'calendar_widgets.dart';
 import 'common.dart';
 import 'task_editor.dart';
 
@@ -60,15 +62,25 @@ class _TimelinePageState extends State<TimelinePage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CalendarEventsBuilder(
+        from: origin,
+        to: origin.add(const Duration(days: _days)),
+        builder: _content,
+      );
+
+  Widget _content(BuildContext context, List<CalendarEvent> events) {
     final repo = AppScope.repoOf(context);
     final cs = Theme.of(context).colorScheme;
     final tasks = repo.tasks.values.where((t) => t.isOpen && _span(t) != null).toList()
       ..sort((a, b) => _span(a)!.$1.compareTo(_span(b)!.$1));
     final unscheduled = repo.tasks.values.where((t) => t.isOpen && _span(t) == null).length;
 
-    // rows: optional group headers + tasks
+    // rows: phone-calendar events (read-only), then optional group headers + tasks
     final rows = <Object>[];
+    if (events.isNotEmpty) {
+      rows.add('Calendar');
+      rows.addAll(events);
+    }
     if (groupByList) {
       final groups = <String?, List<TaskItem>>{};
       for (final t in tasks) {
@@ -119,7 +131,7 @@ class _TimelinePageState extends State<TimelinePage> {
           ),
         ]),
       ),
-      if (tasks.isEmpty)
+      if (tasks.isEmpty && events.isEmpty)
         const Expanded(child: EmptyState(Icons.view_timeline_outlined, 'Tasks with a start or due date appear here'))
       else
         Expanded(
@@ -161,6 +173,7 @@ class _TimelinePageState extends State<TimelinePage> {
                               ),
                             );
                           }
+                          if (r is CalendarEvent) return _eventBar(r, cs);
                           return _bar(r as TaskItem, cs);
                         },
                       ),
@@ -214,6 +227,48 @@ class _TimelinePageState extends State<TimelinePage> {
             }),
         ]),
       );
+
+  /// A read-only bar for a phone-calendar event; tap opens it in the calendar app.
+  Widget _eventBar(CalendarEvent e, ColorScheme cs) {
+    final left = _x(e.begin);
+    final w = (_x(e.end) - left).clamp(8.0, double.infinity);
+    final color = Color(e.color);
+    return SizedBox(
+      height: _rowH,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned(
+          left: left,
+          top: 5,
+          height: _rowH - 10,
+          width: w,
+          child: GestureDetector(
+            onTap: () => CalendarSync.open(e),
+            child: Container(
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: color.withValues(alpha: 0.6)),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: left + 6,
+          top: 0,
+          height: _rowH,
+          child: IgnorePointer(
+            child: Center(
+              child: Row(children: [
+                Icon(Icons.event_outlined, size: 13, color: cs.outline),
+                const SizedBox(width: 4),
+                Text(e.title, maxLines: 1, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+              ]),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
 
   Widget _bar(TaskItem t, ColorScheme cs) {
     final repo = AppScope.repoOf(context);

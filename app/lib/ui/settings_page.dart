@@ -3,6 +3,7 @@ import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_scope.dart';
+import '../services/calendar_sync.dart';
 import '../services/notifications.dart';
 import 'common.dart';
 
@@ -105,6 +106,11 @@ class _SettingsPageState extends State<SettingsPage> {
               trailing: const Icon(Icons.add_to_home_screen),
               onTap: () => HomeWidget.requestPinWidget(qualifiedAndroidName: 'com.codecompany.taskmania.widgets.$cls'),
             ),
+          if (CalendarSync.supported) ...[
+            const Divider(),
+            _header('Phone calendar'),
+            const _PhoneCalendarSection(),
+          ],
           const Divider(),
           _header('Eisenhower matrix'),
           minutesTile('urgentWithinHours', 'Urgent window', 'Tasks due within this time count as urgent',
@@ -158,4 +164,173 @@ class _SettingsPageState extends State<SettingsPage> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
         child: Text(t, style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
       );
+}
+
+/// Phone calendar (Android CalendarContract): covers Samsung Calendar and every account on the phone.
+class _PhoneCalendarSection extends StatefulWidget {
+  const _PhoneCalendarSection();
+  @override
+  State<_PhoneCalendarSection> createState() => _PhoneCalendarSectionState();
+}
+
+class _PhoneCalendarSectionState extends State<_PhoneCalendarSection> {
+  List<DeviceCalendar> _cals = const [];
+  bool _granted = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final g = await CalendarSync.hasPermission();
+    final cals = g ? await CalendarSync.calendars() : const <DeviceCalendar>[];
+    if (mounted) {
+      setState(() {
+        _granted = g;
+        _cals = cals;
+      });
+    }
+  }
+
+  Future<bool> _ensurePermission() async {
+    if (_granted) return true;
+    final ok = await CalendarSync.requestPermission();
+    await _refresh();
+    if (!ok && mounted) toast(context, 'Calendar permission is needed for this');
+    return ok;
+  }
+
+  bool _isOwn(DeviceCalendar c) => c.accountType == 'LOCAL' && c.account == 'Taskmania';
+
+  String _label(DeviceCalendar c) => c.account.isEmpty || c.account == c.name ? c.name : '${c.name} (${c.account})';
+
+  Future<void> _export(Future<void> Function() change) async {
+    final scope = AppScope.of(context);
+    setState(() => _busy = true);
+    try {
+      await change();
+      await CalendarSync.export(scope.session.repo, scope.settings);
+      await _refresh();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _pickTarget() async {
+    final s = AppScope.of(context).settings;
+    final writable = _cals.where((c) => c.writable && !_isOwn(c)).toList();
+    final picked = await showDialog<int>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: const Text('Add tasks to'),
+        children: [
+          RadioGroup<int>(
+            groupValue: s.calExportId,
+            onChanged: (v) => Navigator.pop(c, v),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const RadioListTile<int>(
+                value: CalendarSync.taskmaniaCalendarId,
+                title: Text('Taskmania'),
+                subtitle: Text('A separate calendar on this phone only'),
+              ),
+              for (final cal in writable)
+                RadioListTile<int>(
+                  value: cal.id,
+                  secondary: CircleAvatar(radius: 6, backgroundColor: Color(cal.color)),
+                  title: Text(cal.name),
+                  subtitle: Text(cal.account),
+                ),
+            ]),
+          ),
+        ],
+      ),
+    );
+    if (picked != null && picked != s.calExportId) {
+      await _export(() => s.setInt('calExportId', picked));
+    }
+  }
+
+  Future<void> _pickShown() async {
+    final s = AppScope.of(context).settings;
+    final chosen = s.calShowIds.toSet();
+    final cals = _cals.where((c) => !_isOwn(c)).toList();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: const Text('Show events from'),
+          contentPadding: const EdgeInsets.only(top: 12),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: cals.isEmpty
+                ? const Padding(padding: EdgeInsets.all(24), child: Text('No calendars on this phone'))
+                : ListView(shrinkWrap: true, children: [
+                    for (final cal in cals)
+                      CheckboxListTile(
+                        value: chosen.contains(cal.id),
+                        onChanged: (v) => set(() => v! ? chosen.add(cal.id) : chosen.remove(cal.id)),
+                        secondary: CircleAvatar(radius: 6, backgroundColor: Color(cal.color)),
+                        title: Text(cal.name),
+                        subtitle: Text(cal.account),
+                      ),
+                  ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) await s.setCalShowIds(chosen.toList());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
+    final s = scope.settings;
+    final target = s.calExportId == CalendarSync.taskmaniaCalendarId
+        ? 'Taskmania (this phone only)'
+        : _cals.where((c) => c.id == s.calExportId).map(_label).firstOrNull ?? 'Taskmania (this phone only)';
+    final shown = _cals.where((c) => s.calShowIds.contains(c.id)).map((c) => c.name).toList();
+    return Column(children: [
+      SwitchListTile(
+        secondary: _busy
+            ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+            : const Icon(Icons.event_available_outlined),
+        title: const Text('Add dated tasks to the phone calendar'),
+        subtitle: const Text('Works with Samsung Calendar and any account on this phone. '
+            'Completed or deleted tasks are removed from the calendar.'),
+        value: s.calExport,
+        onChanged: _busy
+            ? null
+            : (v) async {
+                if (v && !await _ensurePermission()) return;
+                await _export(() => s.setBool('calExport', v));
+              },
+      ),
+      if (s.calExport)
+        ListTile(
+          leading: const SizedBox(width: 24),
+          title: const Text('Calendar for tasks'),
+          subtitle: Text(target),
+          onTap: _busy ? null : _pickTarget,
+        ),
+      ListTile(
+        leading: const Icon(Icons.calendar_month_outlined),
+        title: const Text('Show calendar events'),
+        subtitle: Text(!_granted
+            ? 'Show your phone calendar\'s events in Today and Timeline'
+            : shown.isEmpty
+                ? 'None selected'
+                : shown.join(', ')),
+        onTap: () async {
+          if (await _ensurePermission()) await _pickShown();
+        },
+      ),
+    ]);
+  }
 }

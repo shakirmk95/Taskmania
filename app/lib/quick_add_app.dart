@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'background.dart';
 import 'data/local_store.dart';
 import 'data/repository.dart';
+import 'services/calendar_sync.dart';
 import 'services/notifications.dart';
 import 'services/settings.dart';
 import 'services/widget_sync.dart';
@@ -75,10 +76,12 @@ class _QuickAddHostState extends State<_QuickAddHost> {
     await WidgetSync.publish(repo);
     final n = NotificationService.instance;
     await n.init(background: true);
+    final settings = await AppSettings.load();
     n.repo = repo;
-    n.settings = await AppSettings.load();
+    n.settings = settings;
     await n.rescheduleNow();
     n.repo = null;
+    await CalendarSync.export(repo, settings);
   }
 
   Future<void> _close() async {

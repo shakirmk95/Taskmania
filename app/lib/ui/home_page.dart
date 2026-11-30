@@ -7,7 +7,9 @@ import '../app_scope.dart';
 import '../data/repository.dart';
 import '../data/sync_engine.dart';
 import '../domain/models.dart';
+import '../services/calendar_sync.dart';
 import '../services/notifications.dart';
+import 'calendar_widgets.dart';
 import 'common.dart';
 import 'countdown_page.dart';
 import 'lists_dialogs.dart';
@@ -336,7 +338,19 @@ class TasksView extends StatelessWidget {
         }
     }
 
-    if (groups.isEmpty) {
+    if (filter.kind == FilterKind.today) {
+      // Today also lists events from the phone calendars chosen in Settings.
+      return CalendarEventsBuilder(
+        from: today,
+        to: tomorrow,
+        builder: (context, events) => _build(groups, events),
+      );
+    }
+    return _build(groups, const []);
+  }
+
+  Widget _build(Map<String, List<TaskItem>> groups, List<CalendarEvent> events) {
+    if (groups.isEmpty && events.isEmpty) {
       return EmptyState(
         filter.kind == FilterKind.today ? Icons.wb_sunny_outlined : Icons.check_circle_outline,
         filter.kind == FilterKind.today ? 'Nothing due today.\nEnjoy your day or add a task with +' : 'No tasks here',
@@ -360,12 +374,19 @@ class TasksView extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 96),
       children: [
         for (final k in keys) ...[
+          if (k != 'Overdue' && events.isNotEmpty && k == keys.firstWhere((x) => x != 'Overdue')) ..._events(events),
           _GroupHeader(k, groups[k]!.length, danger: k == 'Overdue'),
           for (final t in (groups[k]!..sort(compareTasks))) TaskTile(t, showList: showList),
         ],
+        if (events.isNotEmpty && keys.every((k) => k == 'Overdue')) ..._events(events),
       ],
     );
   }
+
+  List<Widget> _events(List<CalendarEvent> events) => [
+        _GroupHeader('Calendar', events.length),
+        for (final e in events) CalendarEventTile(e),
+      ];
 }
 
 class _GroupHeader extends StatelessWidget {

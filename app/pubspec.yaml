@@ -52,6 +52,8 @@ dependencies:
   collection: ^1.19.1
   home_widget: ^0.10.0
   workmanager: ^0.10.10
+  taskmania_calendar:
+    path: packages/taskmania_calendar
 
 dev_dependencies:
   flutter_test:
