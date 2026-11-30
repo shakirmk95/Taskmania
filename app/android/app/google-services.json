@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "124875950689",
+    "project_id": "taskmania-3add2",
+    "storage_bucket": "taskmania-3add2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:124875950689:android:38fe700edb2ccd0a8ef820",
+        "android_client_info": {
+          "package_name": "com.codecompany.taskmania"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDwcWRkEakkyl1-5Dvra24ca_rTUra3vsI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

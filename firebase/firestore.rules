@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// Every user can only access documents under users/{their own uid}.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function verified() { return request.auth.token.email_verified == true
+                              || request.auth.token.firebase.sign_in_provider == 'google.com'; }
+
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && verified();
+
+      match /{collection}/{docId} {
+        allow read: if isOwner(uid);
+        allow delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && verified()
+          && collection in ['settings', 'lists', 'tags', 'tasks', 'timeLogs',
+                            'notes', 'countdowns', 'calendarLinks']
+          && request.resource.data.updatedAt is int
+          && request.resource.data.size() < 60;
+      }
+    }
+
+    // Deny everything else.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
