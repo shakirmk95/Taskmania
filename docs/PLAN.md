@@ -20,7 +20,7 @@ A TickTick-style personal task manager for **Android** and **Linux desktop**, ba
 - Prebuilt apps in [`releases/`](../releases/README.md): signed Android APK and Linux tarball.
 
 **Still open (in suggested order):**
-1. Battery-optimisation prompt on Android (§7; matters on Samsung).
+1. ~~Battery-optimisation prompt on Android~~ (done).
 2. Subtasks (phase 1).
 3. Month calendar view (phase 4).
 4. Two-way phone-calendar sync (§4.8 phase 2).

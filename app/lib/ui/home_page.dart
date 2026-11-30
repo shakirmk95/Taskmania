@@ -8,6 +8,7 @@ import '../app_scope.dart';
 import '../data/repository.dart';
 import '../data/sync_engine.dart';
 import '../domain/models.dart';
+import '../services/battery.dart';
 import '../services/calendar_sync.dart';
 import '../services/notifications.dart';
 import '../services/widget_sync.dart';
@@ -54,7 +55,10 @@ class _HomePageState extends State<HomePage> {
     NotificationService.instance.openTask.addListener(_openFromNotification);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _openFromNotification();
-      if (Platform.isAndroid) HomeWidget.initiallyLaunchedFromHomeWidget().then(_onWidgetUri);
+      if (Platform.isAndroid) {
+        HomeWidget.initiallyLaunchedFromHomeWidget().then(_onWidgetUri);
+        BatteryOptimization.promptOnce(context, AppScope.of(context).settings);
+      }
     });
     // Android home-screen widgets, or the desktop tray/sticky windows (same taskmania:// links).
     _widgetClicks = Platform.isAndroid ? HomeWidget.widgetClicked.listen(_onWidgetUri) : WidgetSync.desktopLinks.stream.listen(_onWidgetUri);
@@ -71,7 +75,7 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  /// taskmania://task?id=�  opens a task; taskmania://add opens quick add.
+  /// taskmania://task?id=… opens a task; taskmania://add opens quick add.
   Future<void> _onWidgetUri(Uri? uri) async {
     if (uri == null || !mounted) return;
     final repo = AppScope.repoOf(context);

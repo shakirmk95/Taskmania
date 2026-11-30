@@ -23,6 +23,8 @@ class AppSettings extends ChangeNotifier {
   /// is never killed. Off by default: periodic WorkManager sync + alarms already cover reminders.
   bool get keepRunning => prefs.getBool('keepRunning') ?? false;
   bool get askedPermissions => prefs.getBool('askedPermissions') ?? false;
+  /// The one-time "keep running / battery optimisation" prompt was shown.
+  bool get askedBattery => prefs.getBool('askedBattery') ?? false;
 
   /// Mirror dated tasks into a phone calendar.
   bool get calExport => prefs.getBool('calExport') ?? false;

@@ -85,9 +85,11 @@ class Backend {
 
   static Future<void> init() async {
     if (_ready) return;
-    final debugUid = Platform.environment['TASKMANIA_DEBUG_UID'];
-    if (kDebugMode && !usesFlutterFire && debugUid != null && debugUid.isNotEmpty) {
-      // Debug builds only: a signed-in, offline user for testing the desktop app without an account.
+    // Environment variable on Linux, `--dart-define=TASKMANIA_DEBUG_UID=…` on Android.
+    const definedUid = String.fromEnvironment('TASKMANIA_DEBUG_UID');
+    final debugUid = definedUid.isNotEmpty ? definedUid : Platform.environment['TASKMANIA_DEBUG_UID'];
+    if (kDebugMode && debugUid != null && debugUid.isNotEmpty) {
+      // Debug builds only: a signed-in, offline user for testing without an account.
       auth = _DebugAuth(AppUser(uid: debugUid, email: '$debugUid@debug.local', emailVerified: true));
       store = _OfflineStore();
     } else if (usesFlutterFire) {

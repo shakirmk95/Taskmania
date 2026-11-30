@@ -43,6 +43,8 @@ The design and roadmap are in [docs/PLAN.md](docs/PLAN.md).
     when the app is closed.
   - Optional **Keep running** mode (Settings) adds a foreground service with a silent persistent
     notification.
+  - After the first sign-in, the app asks once to be exempt from **battery optimisation** (also in
+    Settings → Run in background), with a hint about Samsung's "Sleeping apps".
 
 - **Phone calendar** (Settings → Phone calendar). This uses Android's calendar provider, so it
   works with Samsung Calendar and any account on the phone, without signing in to Google or
@@ -90,8 +92,9 @@ GNOME needs the *AppIndicator and KStatusNotifierItem Support* extension to show
 Sticky notes run under X11 (XWayland on Wayland desktops), so that keeping them on top and
 remembering their position work.
 
-For testing without an account, debug builds accept `TASKMANIA_DEBUG_UID=<any id>`. It gives an
-offline, signed-in local user and is ignored in release builds.
+For testing without an account, debug builds accept `TASKMANIA_DEBUG_UID=<any id>`, as an
+environment variable on Linux or as `flutter run --dart-define=TASKMANIA_DEBUG_UID=<id>` on
+Android. It gives an offline, signed-in local user and is ignored in release builds.
 
 Google/Microsoft cloud calendar sync and Linux voice input are out of scope. What is still open
 is listed under "Status" in the plan.

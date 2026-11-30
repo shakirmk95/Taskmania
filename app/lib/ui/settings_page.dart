@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_scope.dart';
 import '../backend/backend.dart';
 import '../desktop/shell.dart';
+import '../services/battery.dart';
 import '../services/calendar_sync.dart';
 import '../services/notifications.dart';
 import 'common.dart';
@@ -27,7 +28,14 @@ class _SettingsPageState extends State<SettingsPage> {
       NotificationService.instance.canScheduleExact().then((v) {
         if (mounted) setState(() => _exact = v);
       });
+      _checkBattery();
     }
+  }
+
+  bool? _battery;
+  Future<void> _checkBattery() async {
+    final v = await BatteryOptimization.isExempt();
+    if (mounted) setState(() => _battery = v);
   }
 
   @override
@@ -113,6 +121,21 @@ class _SettingsPageState extends State<SettingsPage> {
               onChanged: (v) => s.setBool('riskAlerts', v),
             ),
             if (_android) ...[
+              ListTile(
+                leading: const Icon(Icons.battery_charging_full),
+                title: const Text('Run in background'),
+                subtitle: Text(
+                  _battery == false
+                      ? 'Battery optimisation may pause Taskmania, so sync and widgets lag. Tap to allow.\n'
+                          '${BatteryOptimization.samsungHint}'
+                      : 'Allowed – Android will not pause Taskmania.\n${BatteryOptimization.samsungHint}',
+                ),
+                isThreeLine: true,
+                onTap: () async {
+                  await BatteryOptimization.request();
+                  await _checkBattery();
+                },
+              ),
               SwitchListTile(
                 title: const Text('Keep running in background'),
                 subtitle: const Text(
