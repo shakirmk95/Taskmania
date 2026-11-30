@@ -119,5 +119,11 @@ class LocalStore {
   Future<void> setMeta(String key, String value) => db.insert('meta', {'key': key, 'value': value},
       conflictAlgorithm: ConflictAlgorithm.replace);
 
+  /// Removes every record and sync cursor (used when the account is deleted).
+  Future<void> clearAll() async {
+    await db.delete('records');
+    await db.delete('meta');
+  }
+
   Future<void> close() => db.close();
 }

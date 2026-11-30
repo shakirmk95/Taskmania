@@ -31,6 +31,7 @@ class SyncEngine {
   SyncEngine(this.remote, this.repo);
 
   String get uid => repo.uid;
+  bool get isStopped => _stopped;
 
   /// Pull cursor in microseconds. Older builds stored milliseconds under `pull_<c>`.
   Future<int> _cursor(String c) async {

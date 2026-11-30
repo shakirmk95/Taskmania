@@ -62,6 +62,16 @@ class FirebaseAuthBackend implements AuthBackend {
 
   @override
   Future<void> signOut() => _auth.signOut();
+
+  @override
+  Future<void> reauthenticate(String password) => _wrap(() async {
+        final u = _auth.currentUser;
+        if (u == null || u.email == null) throw const AuthError('user-not-found');
+        await u.reauthenticateWithCredential(EmailAuthProvider.credential(email: u.email!, password: password));
+      }());
+
+  @override
+  Future<void> deleteAccount() => _wrap(_auth.currentUser?.delete() ?? Future.value());
 }
 
 class FirestoreRemoteStore extends RemoteStore {
@@ -114,5 +124,20 @@ class FirestoreRemoteStore extends RemoteStore {
       }
       await batch.commit().timeout(const Duration(seconds: 30));
     }
+  }
+
+  @override
+  Future<void> deleteAll(String uid, List<String> collections) async {
+    for (final c in collections) {
+      final snap = await _col(uid, c).get().timeout(const Duration(seconds: 60));
+      for (var i = 0; i < snap.docs.length; i += 400) {
+        final batch = _fs.batch();
+        for (final d in snap.docs.skip(i).take(400)) {
+          batch.delete(d.reference);
+        }
+        await batch.commit().timeout(const Duration(seconds: 30));
+      }
+    }
+    await _fs.collection('users').doc(uid).delete().timeout(const Duration(seconds: 30));
   }
 }

@@ -24,7 +24,7 @@ A TickTick-style personal task manager for **Android** and **Linux desktop**, ba
 2. ~~Subtasks~~ (done: checklist inside a task).
 3. ~~Month calendar view~~ (done: drawer → Calendar).
 4. ~~Two-way phone-calendar sync~~ (done).
-5. Google sign-in (needs the release key SHA-1 in Firebase) and account deletion (Cloud Function).
+5. Google sign-in (needs the release key SHA-1 in Firebase). ~~Account deletion~~ (done, client-side: no Cloud Function needed).
 6. Play Store / AppImage / .deb packaging, crash reporting.
 7. Real-account testing of Linux sign-in and sync; tray icon on a real desktop.
 

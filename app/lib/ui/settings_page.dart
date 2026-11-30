@@ -10,6 +10,7 @@ import '../services/battery.dart';
 import '../services/calendar_sync.dart';
 import '../services/notifications.dart';
 import 'common.dart';
+import 'delete_account.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -217,6 +218,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   await Backend.auth.signOut();
                 }
               },
+            ),
+            ListTile(
+              leading: Icon(Icons.delete_forever_outlined, color: Theme.of(context).colorScheme.error),
+              title: Text('Delete account', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              subtitle: const Text('Permanently delete your account and all its data'),
+              onTap: () => showDeleteAccountDialog(context),
             ),
             const SizedBox(height: 24),
           ],

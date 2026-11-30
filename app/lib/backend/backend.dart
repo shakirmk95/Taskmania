@@ -47,6 +47,12 @@ abstract class AuthBackend {
   /// Re-reads the account (e.g. after the verification link was clicked) and refreshes the token.
   Future<AppUser?> reload();
   Future<void> signOut();
+
+  /// Confirms the password; Firebase only deletes accounts that signed in recently.
+  Future<void> reauthenticate(String password);
+
+  /// Deletes the signed-in account itself (its data must be deleted first), then signs out.
+  Future<void> deleteAccount();
 }
 
 /// A document read from Firestore: its data without `syncedAt`, plus the server time it was written.
@@ -73,6 +79,9 @@ abstract class RemoteStore {
 
   /// Ask polling watchers to check now (after a local push). No-op for realtime stores.
   void poke() {}
+
+  /// Deletes every document in `users/{uid}/{c}` for each of [collections], then `users/{uid}`.
+  Future<void> deleteAll(String uid, List<String> collections);
 }
 
 /// Picks the Firebase client for this platform: FlutterFire on Android, REST on desktop.
@@ -134,6 +143,14 @@ class _DebugAuth implements AuthBackend {
     _user = null;
     _changes.add(null);
   }
+
+  @override
+  Future<void> reauthenticate(String password) async {
+    if (password.isEmpty) throw const AuthError('wrong-password');
+  }
+
+  @override
+  Future<void> deleteAccount() => signOut();
 }
 
 class _OfflineStore extends RemoteStore {
@@ -145,4 +162,6 @@ class _OfflineStore extends RemoteStore {
   Stream<List<RemoteDoc>> watch(String uid, String collection, int sinceUs) => const Stream.empty();
   @override
   Future<void> commit(String uid, List<(String, Map<String, dynamic>)> writes) async {}
+  @override
+  Future<void> deleteAll(String uid, List<String> collections) async {}
 }

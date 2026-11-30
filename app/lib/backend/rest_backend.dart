@@ -218,6 +218,21 @@ class RestAuthBackend implements AuthBackend {
     await _persist();
     _emit();
   }
+
+  @override
+  Future<void> reauthenticate(String password) async {
+    final email = _user?.email;
+    if (email == null) throw const AuthError('user-not-found');
+    _takeTokens(await _post(_idtUrl('signInWithPassword'),
+        {'email': email, 'password': password, 'returnSecureToken': true}));
+    await _persist();
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    await _post(_idtUrl('delete'), {'idToken': await idToken()});
+    await signOut();
+  }
 }
 
 /// Firestore over REST. "Realtime" is a poll every [pollEvery] (and right after local pushes).
@@ -350,6 +365,39 @@ class FirestoreRestStore extends RemoteStore {
 
   @override
   void poke() => _pokes.add(null);
+
+  @override
+  Future<void> deleteAll(String uid, List<String> collections) async {
+    final names = <String>[];
+    for (final c in collections) {
+      String? pageToken;
+      do {
+        final url = Uri.parse('$_root/$_db/documents/users/$uid/$c').replace(queryParameters: {
+          'pageSize': '300',
+          'mask.fieldPaths': 'updatedAt',
+          'pageToken': ?pageToken,
+        });
+        final r = await _http
+            .get(url, headers: {'Authorization': 'Bearer ${await auth.idToken()}'})
+            .timeout(const Duration(seconds: 45));
+        if (r.statusCode != 200) throw HttpException('Firestore ${r.statusCode}: ${r.body}');
+        final j = jsonDecode(r.body) as Map<String, dynamic>;
+        for (final d in (j['documents'] as List?) ?? const []) {
+          names.add((d as Map)['name'] as String);
+        }
+        pageToken = j['nextPageToken'] as String?;
+      } while (pageToken != null);
+    }
+    // Names come back as full resource paths; the user document goes last.
+    names.add('$_db/documents/users/$uid');
+    for (var i = 0; i < names.length; i += 400) {
+      await _post('$_root/$_db/documents:commit', {
+        'writes': [
+          for (final n in names.skip(i).take(400)) {'delete': n},
+        ],
+      });
+    }
+  }
 
   @override
   Future<void> commit(String uid, List<(String, Map<String, dynamic>)> writes) async {
