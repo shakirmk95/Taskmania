@@ -79,6 +79,37 @@ class CalendarSync {
     var changed = false;
     final seen = <String>{};
 
+    // Two-way: notice edits and deletions made to our events in a calendar app first.
+    final ids = [
+      for (final v in map.values)
+        if ((v as Map)['e'] != null) (v['e'] as num).toInt(),
+    ];
+    final stored = await TaskmaniaCalendar.getEvents(ids);
+    for (final entry in map.entries.toList()) {
+      final prev = entry.value as Map;
+      final eventId = (prev['e'] as num?)?.toInt();
+      final t = repo.tasks[entry.key];
+      if (eventId == null || t == null) continue;
+      final cur = stored[eventId];
+      if (cur == null) {
+        // Deleted in the calendar app: leave the task alone and don't put the event back
+        // until the task itself changes.
+        map[entry.key] = {'e': null, 'c': prev['c'], 'h': prev['h'], 'x': 1};
+        changed = true;
+        continue;
+      }
+      final written = EventSpec.fromHash(prev['h'] as String?);
+      if (written == null || !written.differsFrom(cur.title, cur.start, cur.end, cur.allDay)) continue;
+      // Only take the calendar's version if the task has not changed since we wrote the event;
+      // otherwise the task wins and the event is rewritten below.
+      if (CalendarExport.specFor(t)?.hash(prev['c'] as int? ?? calId) != prev['h']) continue;
+      final edited = t.copy();
+      if (CalendarExport.applyEdit(edited, written, cur.title, cur.start, cur.end, cur.allDay)) {
+        await repo.saveTask(edited);
+        debugPrint('calendar: took edit of "${edited.title}" from the calendar');
+      }
+    }
+
     for (final t in repo.tasks.values) {
       final spec = CalendarExport.specFor(t);
       if (spec == null) continue;

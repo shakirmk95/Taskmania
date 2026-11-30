@@ -59,6 +59,15 @@ class CalendarEvent {
   }
 }
 
+/// An event row as stored by the calendar provider.
+class StoredEvent {
+  final String title;
+  final int start;
+  final int end;
+  final bool allDay;
+  const StoredEvent(this.title, this.start, this.end, this.allDay);
+}
+
 /// Android CalendarContract bridge. Requires READ_CALENDAR/WRITE_CALENDAR to be granted.
 class TaskmaniaCalendar {
   static const _ch = MethodChannel('taskmania/calendar');
@@ -95,6 +104,22 @@ class TaskmaniaCalendar {
 
   static Future<bool> deleteEvent(int eventId) async =>
       await _ch.invokeMethod<bool>('deleteEvent', {'eventId': eventId}) ?? false;
+
+  /// Current title and times of the given events, keyed by event id. Missing ids were deleted.
+  /// Times are epoch ms as stored (UTC midnights for all-day events).
+  static Future<Map<int, StoredEvent>> getEvents(List<int> eventIds) async {
+    if (eventIds.isEmpty) return const {};
+    final r = await _ch.invokeListMethod<Map>('getEvents', {'eventIds': eventIds}) ?? const [];
+    return {
+      for (final m in r)
+        (m['eventId'] as num).toInt(): StoredEvent(
+          (m['title'] as String?) ?? '',
+          (m['start'] as num).toInt(),
+          (m['end'] as num).toInt(),
+          m['allDay'] == true,
+        ),
+    };
+  }
 
   static Future<List<CalendarEvent>> instances(DateTime from, DateTime to, List<int> calendarIds) async {
     if (calendarIds.isEmpty) return const [];

@@ -56,6 +56,9 @@ The design and roadmap are in [docs/PLAN.md](docs/PLAN.md).
     default, or into any calendar you can write to. A task with only a due time becomes an
     event for its effort (or 30 minutes) ending at the due time. Completed and deleted tasks are
     removed, including when you tick them on a widget. Signing out removes the events too.
+  - **Edit in either place.** Rename or move a task's event in your calendar app and the task follows
+    (a longer or shorter event becomes the effort). Delete the event there and Taskmania stops
+    adding it back until you change the task. When both changed, the task wins.
   - **Show calendar events.** Events from the calendars you pick appear in Today and in the
     Timeline, read-only. Tap one to open it in your calendar app.
   - Code: the local plugin in `app/packages/taskmania_calendar` (Java, `CalendarContract`).

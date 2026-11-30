@@ -65,7 +65,12 @@ class _HomePageState extends State<HomePage> {
     _widgetClicks = Platform.isAndroid ? HomeWidget.widgetClicked.listen(_onWidgetUri) : WidgetSync.desktopLinks.stream.listen(_onWidgetUri);
     // Widgets, the quick-add window, notification buttons and the background worker write to
     // the same database from other isolates: merge their changes when we come back.
-    _lifecycle = AppLifecycleListener(onResume: () => AppScope.repoOf(context).reloadFromStore());
+    // Also pick up edits made to exported events in a calendar app.
+    _lifecycle = AppLifecycleListener(onResume: () async {
+      final scope = AppScope.of(context);
+      await scope.session.repo.reloadFromStore();
+      CalendarSync.schedule(scope.session.repo, scope.settings);
+    });
   }
 
   @override

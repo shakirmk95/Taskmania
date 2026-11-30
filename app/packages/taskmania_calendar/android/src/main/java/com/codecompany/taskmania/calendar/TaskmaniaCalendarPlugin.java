@@ -85,6 +85,9 @@ public class TaskmaniaCalendarPlugin implements FlutterPlugin, MethodChannel.Met
             case "deleteEvent":
                 async(result, () -> deleteEvent(((Number) call.argument("eventId")).longValue()));
                 break;
+            case "getEvents":
+                async(result, () -> getEvents(call.argument("eventIds")));
+                break;
             case "instances":
                 async(result, () -> instances(
                         ((Number) call.argument("from")).longValue(),
@@ -193,6 +196,42 @@ public class TaskmaniaCalendarPlugin implements FlutterPlugin, MethodChannel.Met
 
     private boolean deleteEvent(long id) {
         return cr().delete(ContentUris.withAppendedId(Events.CONTENT_URI, id), null, null) > 0;
+    }
+
+    /**
+     * Current state of the given events (to notice edits made in a calendar app). Events that
+     * no longer exist, or are deleted and waiting for their account to sync, are left out.
+     */
+    private List<Map<String, Object>> getEvents(List<Object> ids) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        if (ids == null || ids.isEmpty()) return out;
+        String[] proj = {Events._ID, Events.TITLE, Events.DTSTART, Events.DTEND, Events.ALL_DAY, Events.CALENDAR_ID};
+        // Chunked so the IN (...) list stays well under SQLite's parameter limit.
+        for (int from = 0; from < ids.size(); from += 500) {
+            List<Object> part = ids.subList(from, Math.min(ids.size(), from + 500));
+            StringBuilder sel = new StringBuilder(Events._ID + " IN (");
+            String[] args = new String[part.size()];
+            for (int i = 0; i < part.size(); i++) {
+                sel.append(i == 0 ? "?" : ",?");
+                args[i] = String.valueOf(((Number) part.get(i)).longValue());
+            }
+            sel.append(") AND ").append(Events.DELETED).append("=0");
+            try (Cursor c = cr().query(Events.CONTENT_URI, proj, sel.toString(), args, null)) {
+                while (c != null && c.moveToNext()) {
+                    Map<String, Object> m = new HashMap<>();
+                    long start = c.getLong(2);
+                    m.put("eventId", c.getLong(0));
+                    m.put("title", c.getString(1));
+                    m.put("start", start);
+                    // DTEND is empty for events stored with a DURATION; treat them as 30 minutes.
+                    m.put("end", c.isNull(3) ? start + 30 * 60 * 1000L : c.getLong(3));
+                    m.put("allDay", c.getInt(4) == 1);
+                    m.put("calendarId", c.getLong(5));
+                    out.add(m);
+                }
+            }
+        }
+        return out;
     }
 
     private List<Map<String, Object>> instances(long from, long to, List<Object> calendarIds) {

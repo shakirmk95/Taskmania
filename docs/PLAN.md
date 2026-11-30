@@ -23,7 +23,7 @@ A TickTick-style personal task manager for **Android** and **Linux desktop**, ba
 1. ~~Battery-optimisation prompt on Android~~ (done).
 2. ~~Subtasks~~ (done: checklist inside a task).
 3. ~~Month calendar view~~ (done: drawer → Calendar).
-4. Two-way phone-calendar sync (§4.8 phase 2).
+4. ~~Two-way phone-calendar sync~~ (done).
 5. Google sign-in (needs the release key SHA-1 in Firebase) and account deletion (Cloud Function).
 6. Play Store / AppImage / .deb packaging, crash reporting.
 7. Real-account testing of Linux sign-in and sync; tray icon on a real desktop.
@@ -216,7 +216,9 @@ and Microsoft Graph sync over OAuth was removed from scope on 2026-11-30.
 
 - **Phase 1 (done):** one-way (tasks with a time → a phone-only "Taskmania" calendar or one the
   user picks), plus read-only import of events into Today and the Timeline.
-- **Phase 2:** two-way: edits to exported events flow back into the task.
+- **Phase 2 (done):** two-way: renaming or moving an exported event in a calendar app updates
+  the task (a changed length becomes the effort); deleting it there stops exporting that task
+  until the task changes. If both sides changed, the task wins.
 
 ### 4.9 Background service
 - **Android:** alarms + WorkManager (15-minute sync and deadline checks) cover everything

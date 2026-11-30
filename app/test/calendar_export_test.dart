@@ -58,4 +58,52 @@ void main() {
     t.title = 'Write the report';
     expect(CalendarExport.specFor(t, now: now)!.hash(5), isNot(h1));
   });
+
+  group('edits made in a calendar app', () {
+    int ms(DateTime d) => d.millisecondsSinceEpoch;
+
+    test('the hash records what was written', () {
+      final spec = CalendarExport.specFor(task(due: DateTime(2026, 12, 1, 17), effort: 60), now: now)!;
+      final back = EventSpec.fromHash(spec.hash(7))!;
+      expect([back.title, back.start, back.end, back.allDay], [spec.title, spec.start, spec.end, spec.allDay]);
+      expect(back.differsFrom(spec.title, spec.start, spec.end, spec.allDay), isFalse);
+      expect(EventSpec.fromHash('not a hash'), isNull);
+    });
+
+    test('moving a deadline event moves the due time; stretching it sets the effort', () {
+      final t = task(due: DateTime(2026, 12, 1, 17), effort: 60);
+      final w = CalendarExport.specFor(t, now: now)!;
+      // moved one day later, same length
+      expect(CalendarExport.applyEdit(t, w, w.title, ms(DateTime(2026, 12, 2, 16)), ms(DateTime(2026, 12, 2, 17)), false),
+          isTrue);
+      expect(t.dueAt, DateTime(2026, 12, 2, 17));
+      expect(t.effortMinutes, 60);
+      // stretched to 2 hours and renamed
+      final w2 = CalendarExport.specFor(t, now: now)!;
+      CalendarExport.applyEdit(t, w2, 'Report v2', ms(DateTime(2026, 12, 2, 15)), ms(DateTime(2026, 12, 2, 17)), false);
+      expect(t.effortMinutes, 120);
+      expect(t.title, 'Report v2');
+    });
+
+    test('a start–due range follows the event; all-day keeps the date', () {
+      final r = task(start: DateTime(2026, 12, 1, 9), due: DateTime(2026, 12, 1, 11));
+      final w = CalendarExport.specFor(r, now: now)!;
+      CalendarExport.applyEdit(r, w, w.title, ms(DateTime(2026, 12, 3, 10)), ms(DateTime(2026, 12, 3, 12)), false);
+      expect((r.startAt, r.dueAt), (DateTime(2026, 12, 3, 10), DateTime(2026, 12, 3, 12)));
+
+      final a = task(due: DateTime(2026, 12, 3), allDay: true);
+      final wa = CalendarExport.specFor(a, now: now)!;
+      CalendarExport.applyEdit(
+          a, wa, wa.title, DateTime.utc(2026, 12, 5).millisecondsSinceEpoch, DateTime.utc(2026, 12, 6).millisecondsSinceEpoch, true);
+      expect(a.dueAt, DateTime(2026, 12, 5));
+      expect(a.isAllDay, isTrue);
+    });
+
+    test('an unchanged event changes nothing', () {
+      final t = task(due: DateTime(2026, 12, 1, 17));
+      final w = CalendarExport.specFor(t, now: now)!;
+      expect(CalendarExport.applyEdit(t, w, w.title, w.start, w.end, w.allDay), isFalse);
+      expect(t.dueAt, DateTime(2026, 12, 1, 17));
+    });
+  });
 }
