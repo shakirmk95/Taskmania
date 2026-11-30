@@ -10,6 +10,7 @@ import '../domain/rules.dart';
 import '../domain/smart_parser.dart';
 import 'common.dart';
 import 'markdown.dart';
+import 'subtasks_editor.dart';
 
 Future<void> openTaskEditor(BuildContext context, TaskItem t) => Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => TaskEditorPage(task: t.copy())),
@@ -177,6 +178,8 @@ class _TaskEditorPageState extends State<TaskEditorPage> {
               ),
             ]),
             const SizedBox(height: 8),
+            _section(t.subtasks.isEmpty ? 'Subtasks' : 'Subtasks  ${t.subtasksDone}/${t.subtasks.length}'),
+            SubtasksEditor(subtasks: t.subtasks, onChanged: () => _set(() {})),
             _section('Schedule'),
             _dateRow(Icons.play_circle_outline, 'Start', t.startAt, (d) => _set(() => t.startAt = d)),
             _dateRow(Icons.flag_outlined, 'Due', t.dueAt, (d) => _set(() => t.dueAt = d)),

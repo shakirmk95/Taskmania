@@ -110,5 +110,27 @@ void main() {
       DeadlineRules.advanceRecurring(t, now: now);
       expect(t.dueAt, DateTime(2026, 12, 2, 8));
     });
+
+    test('recurring task: snapshot keeps ticked subtasks, next occurrence is reset', () {
+      final t = TaskItem(
+        title: 'weekly review',
+        dueAt: DateTime(2026, 11, 29, 17),
+        rrule: 'FREQ=WEEKLY',
+        subtasks: [Subtask(title: 'inbox zero', done: true), Subtask(title: 'plan week')],
+      );
+      final snap = DeadlineRules.advanceRecurring(t, now: now)!;
+      expect(snap.subtasks.map((s) => s.done), [true, false]);
+      expect(t.subtasks.map((s) => s.done), [false, false]);
+      expect(t.subtasksDone, 0);
+    });
+  });
+
+  test('subtasks round-trip through JSON and old documents without them load', () {
+    final t = TaskItem(title: 'trip', subtasks: [Subtask(title: 'tickets', done: true), Subtask(title: 'hotel')]);
+    final back = TaskItem.fromJson(t.toJson());
+    expect(back.subtasks.map((s) => (s.id, s.title, s.done)), t.subtasks.map((s) => (s.id, s.title, s.done)));
+    expect(back.subtasksDone, 1);
+    final old = t.toJson()..remove('subtasks');
+    expect(TaskItem.fromJson(old).subtasks, isEmpty);
   });
 }

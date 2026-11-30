@@ -89,6 +89,9 @@ class DeadlineRules {
     t.consumedMinutes = 0;
     t.timerStartedAt = null;
     t.descriptionMd = t.descriptionMd.replaceAll(RegExp(r'- \[[xX]\]'), '- [ ]');
+    for (final s in t.subtasks) {
+      s.done = false;
+    }
     return snapshot;
   }
 }

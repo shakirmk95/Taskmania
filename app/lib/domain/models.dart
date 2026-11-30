@@ -62,6 +62,22 @@ class Reminder {
   int get hashCode => Object.hash(anchor, offsetMin);
 }
 
+/// A checklist item inside a task (stored in the task document).
+class Subtask {
+  final String id;
+  String title;
+  bool done;
+
+  Subtask({String? id, required this.title, this.done = false}) : id = id ?? newId();
+
+  Map<String, dynamic> toJson() => {'id': id, 'title': title, 'done': done};
+  factory Subtask.fromJson(Map<String, dynamic> j) => Subtask(
+        id: j['id'] as String?,
+        title: (j['title'] as String?) ?? '',
+        done: (j['done'] as bool?) ?? false,
+      );
+}
+
 class TaskItem extends Entity {
   @override
   final String id;
@@ -80,6 +96,7 @@ class TaskItem extends Entity {
   String? rrule; // RRULE subset, see Recurrence
   String repeatFrom; // 'due' | 'completion'
   List<Reminder> reminders;
+  List<Subtask> subtasks;
   int? nagEveryMin; // re-notify every N min until acknowledged
   int? quadrantOverride; // 1..4 Eisenhower
   double sortOrder;
@@ -103,6 +120,7 @@ class TaskItem extends Entity {
     this.rrule,
     this.repeatFrom = 'due',
     List<Reminder>? reminders,
+    List<Subtask>? subtasks,
     this.nagEveryMin,
     this.quadrantOverride,
     double? sortOrder,
@@ -111,8 +129,11 @@ class TaskItem extends Entity {
   })  : id = id ?? newId(),
         tags = tags ?? [],
         reminders = reminders ?? [],
+        subtasks = subtasks ?? [],
         sortOrder = sortOrder ?? nowMs().toDouble(),
         createdAt = createdAt ?? DateTime.now();
+
+  int get subtasksDone => subtasks.where((s) => s.done).length;
 
   bool get isOpen => status == TaskStatus.open;
   bool get isDone => status == TaskStatus.done;
@@ -149,6 +170,7 @@ class TaskItem extends Entity {
         'rrule': rrule,
         'repeatFrom': repeatFrom,
         'reminders': reminders.map((r) => r.toJson()).toList(),
+        'subtasks': subtasks.map((s) => s.toJson()).toList(),
         'nagEveryMin': nagEveryMin,
         'quadrantOverride': quadrantOverride,
         'sortOrder': sortOrder,
@@ -176,6 +198,9 @@ class TaskItem extends Entity {
         repeatFrom: (j['repeatFrom'] as String?) ?? 'due',
         reminders: ((j['reminders'] as List?) ?? const [])
             .map((e) => Reminder.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+        subtasks: ((j['subtasks'] as List?) ?? const [])
+            .map((e) => Subtask.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList(),
         nagEveryMin: (j['nagEveryMin'] as num?)?.toInt(),
         quadrantOverride: (j['quadrantOverride'] as num?)?.toInt(),

@@ -22,6 +22,8 @@ The design and roadmap are in [docs/PLAN.md](docs/PLAN.md).
   - repeats (daily, weekdays, weekly on chosen days, monthly, yearly, custom; counted from the
     due date or the completion date)
   - tags, lists (categories), priority, and a Markdown description
+  - **subtasks**: a checklist in the task (tick, rename, drag to reorder; progress such as 1/3
+    shows in the list; a repeating task starts each occurrence with them unticked)
 - **Notifications:**
   - reminders, plus repeated "nag" reminders until the task is done
   - start approaching, deadline approaching

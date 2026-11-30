@@ -49,6 +49,12 @@ class TaskTile extends StatelessWidget {
           text: risk == Risk.cannotFinish ? 'Not enough time' : 'At risk',
           color: riskColor(risk, cs),
         ),
+      if (t.subtasks.isNotEmpty)
+        _Meta(
+          icon: Icons.checklist,
+          text: '${t.subtasksDone}/${t.subtasks.length}',
+          color: !done && t.subtasksDone == t.subtasks.length ? cs.primary : cs.onSurfaceVariant,
+        ),
       if (t.descriptionMd.trim().isNotEmpty) Icon(Icons.notes, size: 14, color: cs.outline),
       if (showList && list != null)
         Row(mainAxisSize: MainAxisSize.min, children: [
