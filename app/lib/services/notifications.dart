@@ -98,9 +98,10 @@ class NotificationService {
       // fall back to UTC offsets; scheduled times are absolute instants anyway
     }
     await plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-        linux: LinuxInitializationSettings(defaultActionName: 'Open'),
+      settings: InitializationSettings(
+        android: const AndroidInitializationSettings('@drawable/ic_stat_taskmania'),
+        linux: LinuxInitializationSettings(
+            defaultActionName: 'Open', defaultIcon: AssetsLinuxIcon('assets/app_icon.png')),
       ),
       onDidReceiveNotificationResponse: background ? null : (r) => handleAction(r, repo: repo),
       onDidReceiveBackgroundNotificationResponse: notificationTapBackground,

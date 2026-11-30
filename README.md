@@ -129,6 +129,18 @@ Smart App Control blocks Flutter's test runner on this PC, so run the unit tests
 cd ~/work/app && flutter test   # after copying the project into WSL (rsync, excluding build/ and .dart_tool/)
 ```
 
+## App icon
+
+The source is [design/icon.svg](design/icon.svg). After changing it, regenerate every icon on Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File design\make_icons.ps1
+```
+
+It renders the SVG with headless Edge and writes the Android launcher icons (legacy and adaptive),
+the white notification icon, and `app/assets/app_icon.png` and `tray_icon.png` for Linux. The tray
+and notification icons use the logo without the word mark, which is unreadable at that size.
+
 ## Layout
 
 ```

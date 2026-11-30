@@ -85,11 +85,14 @@ class _SignInPageState extends State<SignInPage> {
               child: Form(
                 key: _form,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Icon(Icons.task_alt, size: 64, color: cs.primary),
-                  const SizedBox(height: 8),
-                  Text('Taskmania',
-                      textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
-                  const SizedBox(height: 4),
+                  Center(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(28),
+                      child: Image.asset('assets/app_icon.png', width: 140, height: 140,
+                          semanticLabel: 'Taskmania'),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   Text(_register ? 'Create your free account' : 'Sign in to sync your tasks',
                       textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
                   const SizedBox(height: 32),
